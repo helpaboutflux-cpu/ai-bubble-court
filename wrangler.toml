@@ -1,0 +1,13 @@
+name = "ai-bubble-court"
+main = "src/worker.js"
+compatibility_date = "2026-05-03"
+workers_dev = true
+
+# 정적 자산(CSS·JS·Pretendard 폰트·파비콘)만 public/ 에서 서빙합니다. 데이터는 Worker 번들(src/data.json)에 포함되어 KV 0회.
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+[vars]
+SITE_BASE = "https://ai-bubble-court.helpaboutflux.workers.dev"
+COURT_VERSION = "1.1.0"

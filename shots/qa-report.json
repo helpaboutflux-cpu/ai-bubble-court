@@ -1,0 +1,253 @@
+{
+  "base": "https://ai-bubble-court.helpaboutflux.workers.dev",
+  "passed": 49,
+  "failed": 0,
+  "total": 49,
+  "results": [
+    {
+      "name": "lobby: today case cards = 8",
+      "ok": true,
+      "detail": "8"
+    },
+    {
+      "name": "lobby: hero title",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "lobby: source tag",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "lobby desktop: overflow 0",
+      "ok": true,
+      "detail": "0px"
+    },
+    {
+      "name": "lobby desktop: console errors 0",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "lobby desktop: page errors 0",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "lobby desktop: broken images 0",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "search: finds 에어팟",
+      "ok": true,
+      "detail": "애플 에어팟 프로 3 / 오디오 및 헤드폰 · 1위 / 302개 / AI 4/6"
+    },
+    {
+      "name": "search: Enter navigates to trial",
+      "ok": true,
+      "detail": "https://ai-bubble-court.helpaboutflux.workers.dev/trial/airpods-pro-3"
+    },
+    {
+      "name": "trial: airpods name shown",
+      "ok": true,
+      "detail": "애플 에어팟 프로 3"
+    },
+    {
+      "name": "trial desktop: overflow 0 (before)",
+      "ok": true,
+      "detail": "0px"
+    },
+    {
+      "name": "trial desktop: console errors 0 (before)",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "trial desktop: page errors 0 (before)",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "trial: prosecution evidence >= 3",
+      "ok": true,
+      "detail": "3"
+    },
+    {
+      "name": "trial: defense evidence >= 3",
+      "ok": true,
+      "detail": "4"
+    },
+    {
+      "name": "trial: evidence links to genrank.com present",
+      "ok": true,
+      "detail": "12 links"
+    },
+    {
+      "name": "trial: evidence links to real citations present",
+      "ok": true,
+      "detail": "12 links"
+    },
+    {
+      "name": "verdict: reveal visible",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "verdict: my stamp = hold",
+      "ok": true,
+      "detail": "hold"
+    },
+    {
+      "name": "verdict: data verdict label",
+      "ok": true,
+      "detail": "보류 (관망)"
+    },
+    {
+      "name": "verdict: match class for hold (data=hold)",
+      "ok": true,
+      "detail": "판사님 판결이 데이터 기준 판결과 일치합니다."
+    },
+    {
+      "name": "verdict: score number 22",
+      "ok": true,
+      "detail": "22"
+    },
+    {
+      "name": "verdict: localStorage vote recorded (1표)",
+      "ok": true,
+      "detail": "구매 승인 (무죄) 0표 · 0% 보류 (관망) 1표 · 100% 거품 기각 (유죄) 0표 · 0%"
+    },
+    {
+      "name": "verdict: localStorage key written",
+      "ok": true,
+      "detail": "{\"airpods-pro-3\":{\"innocent\":0,\"hold\":1,\"guilty\":0,\"last\":\"hold\"}}"
+    },
+    {
+      "name": "verdict: share canvas drawn",
+      "ok": true,
+      "detail": "1386186"
+    },
+    {
+      "name": "trial desktop: overflow 0 (reveal)",
+      "ok": true,
+      "detail": "0px"
+    },
+    {
+      "name": "trial desktop: console errors 0 (reveal)",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "trial desktop: page errors 0 (reveal)",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "share: PNG download works",
+      "ok": true,
+      "detail": "1039623 bytes"
+    },
+    {
+      "name": "share: copy link status",
+      "ok": true,
+      "detail": "판결 링크를 복사했습니다."
+    },
+    {
+      "name": "verdict switch: still 1표 total",
+      "ok": true,
+      "detail": "구매 승인 (무죄) 0표 · 0% 보류 (관망) 0표 · 0% 거품 기각 (유죄) 1표 · 100%"
+    },
+    {
+      "name": "verdict switch: mismatch shown",
+      "ok": true,
+      "detail": "데이터 기준 판결은 ‘보류 (관망)’입니다 — 근거를 다시 확인해 보세요."
+    },
+    {
+      "name": "reload: previous verdict auto-revealed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "philips: data verdict guilty & match",
+      "ok": true,
+      "detail": "거품 기각 (유죄)"
+    },
+    {
+      "name": "philips: score 49",
+      "ok": true,
+      "detail": "49"
+    },
+    {
+      "name": "philips: overflow 0",
+      "ok": true,
+      "detail": "0px"
+    },
+    {
+      "name": "lobby mobile: overflow 0",
+      "ok": true,
+      "detail": "0px"
+    },
+    {
+      "name": "lobby mobile: console errors 0",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "trial mobile: overflow 0 (before)",
+      "ok": true,
+      "detail": "0px"
+    },
+    {
+      "name": "trial mobile: console errors 0 (before)",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "trial mobile: tab p active by default",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "trial mobile: tab d switches panels",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "trial mobile: reveal visible",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "trial mobile: overflow 0 (reveal)",
+      "ok": true,
+      "detail": "0px"
+    },
+    {
+      "name": "trial mobile: console errors 0 (reveal)",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "trial mobile: page errors 0",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "404: status 404 & styled page",
+      "ok": true,
+      "detail": "404"
+    },
+    {
+      "name": "404: overflow 0",
+      "ok": true,
+      "detail": "0px"
+    },
+    {
+      "name": "sample trials HTTP 200 with evidence",
+      "ok": true,
+      "detail": "15/15 bad=[]"
+    }
+  ]
+}

@@ -1,0 +1,138 @@
+{
+  "base": "https://ai-bubble-court.helpaboutflux.workers.dev",
+  "passed": 26,
+  "failed": 0,
+  "total": 26,
+  "results": [
+    {
+      "name": "http lobby 200",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "http trial 200",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "lobby/trial unique <title>",
+      "ok": true,
+      "detail": "AI 거품 법정 — 내가 판사야? | GenRank.com 2026-53 / 애플 에어팟 프로 3 — 국내 AI 사각지대 재판 | AI 거품 법정"
+    },
+    {
+      "name": "lobby meta description",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "trial meta description",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "lobby canonical",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "trial canonical",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "lobby og:title/desc/url/image",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "trial og:title/desc/url/image",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "lobby JSON-LD",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "trial JSON-LD",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "trial 근거 원문 링크 3종 (항목·질문·카테고리)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "trial 출처 표기",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "og.png 200 (PNG 1200x630)",
+      "ok": true,
+      "detail": "568563 bytes"
+    },
+    {
+      "name": "accused-src visible & links",
+      "ok": true,
+      "detail": "근거 원문 항목 원문 질문 원문 카테고리 원문 출처: GenRank.com · 2026-53 주"
+    },
+    {
+      "name": "accused-src 3 genrank links",
+      "ok": true,
+      "detail": "['https://www.genrank.com/ko-kr/e/apple-airpods-pro-3-2', 'https://www.genrank.com/ko-kr/q/electronics-audio-best-general-3', 'https://www.genrank.com/ko-kr/c/products-electronics-audio']"
+    },
+    {
+      "name": "trial: no overflow after accused-src",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "slow search: loading state shown immediately, no premature slow msg",
+      "ok": true,
+      "detail": "법정 서버에서 ‘zzzqqq없는제품’를 찾는 중…"
+    },
+    {
+      "name": "slow search: 지연 안내 appears after ~2.5s",
+      "ok": true,
+      "detail": "2.65s"
+    },
+    {
+      "name": "slow search: 지연 안내 + 다시 시도 + 취소",
+      "ok": true,
+      "detail": "법정 서버에서 ‘zzzqqq없는제품’를 찾는 중… 응답이 지연되고 있어요 — 잠시만 기다려 주세요 다시 시도 취소"
+    },
+    {
+      "name": "slow search: role=status on slow msg",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "slow search: 취소 closes drop",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "server search: /api/search 결과가 드롭다운에 표시",
+      "ok": true,
+      "detail": "애플 에어팟 프로 3 오디오 및 헤드폰 · 1위 / 302개 AI 4/6"
+    },
+    {
+      "name": "server search: Enter로 입정",
+      "ok": true,
+      "detail": "https://ai-bubble-court.helpaboutflux.workers.dev/trial/airpods-pro-3"
+    },
+    {
+      "name": "local search still instant without /api/search call",
+      "ok": true,
+      "detail": "0 api calls"
+    },
+    {
+      "name": "console errors 0 (all flows)",
+      "ok": true,
+      "detail": "[]"
+    }
+  ]
+}

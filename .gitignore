@@ -1,0 +1,11 @@
+node_modules/
+.wrangler/
+.dev.vars
+.cache/
+*.log
+dist/
+_upload/
+_video/
+__pycache__/
+*.pyc
+.DS_Store
