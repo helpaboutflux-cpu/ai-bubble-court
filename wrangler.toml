@@ -3,11 +3,23 @@ main = "src/worker.js"
 compatibility_date = "2026-05-03"
 workers_dev = true
 
-# 정적 자산(CSS·JS·Pretendard 폰트·파비콘)만 public/ 에서 서빙합니다. 데이터는 Worker 번들(src/data.json)에 포함되어 KV 0회.
+# 정적 자산(CSS·JS·Pretendard 폰트·파비콘)만 public/ 에서 서빙합니다.
+# 데이터: Worker 번들(src/data.json = GenRank.com 2026-53 주 스냅샷) + 런타임 GenRank API v2 호출(src/genrank.js, Cache API 캐시, 실패 시 스냅샷 폴백). KV 0개.
 [assets]
 directory = "./public"
 binding = "ASSETS"
 
 [vars]
 SITE_BASE = "https://ai-bubble-court.helpaboutflux.workers.dev"
-COURT_VERSION = "1.1.0"
+COURT_VERSION = "1.2.0"
+GENRANK_API_BASE = "https://www.genrank.com/api/v2"
+GENRANK_API_TIMEOUT_MS = "4500"
+
+# 주간/일간 점검 Cron Trigger (scheduled 핸들러 → src/genrank.js runScheduledCheck)
+#   "0 21 * * *"  = 매일 06:00 KST — GenRank API v2 /runs 로 최신 완료 주차 확인
+#   "0 18 * * 6"  = 일요일 03:00 KST (토 18:00 UTC) — 주간 측정 완료(일 01:30 KST경) 직후 재확인
+[triggers]
+crons = ["0 21 * * *", "0 18 * * 6"]
+
+# Worker secret (wrangler secret put GENRANK_API_KEY): GenRank.com API v2 키.
+# 값은 코드·문서·로그·응답 어디에도 저장하지 않습니다. 미설정·한도 초과 시 번들 스냅샷으로 자동 폴백합니다.

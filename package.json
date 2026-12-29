@@ -1,12 +1,14 @@
 {
   "name": "ai-bubble-court",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "type": "module",
-  "description": "AI 거품 법정 — 내가 판사야? GenRank.com 2026-53 주 실측 스냅샷으로 검사·변호인 증거를 읽고 직접 판결을 내리는 법정형 제품 검증 프로토타입",
+  "description": "AI 거품 법정 — 내가 판사야? GenRank.com API v2 실측 스냅샷 + 런타임 실시간 확인으로 검사·변호인 증거를 읽고 직접 판결을 내리는 법정형 제품 검증",
   "scripts": {
     "data": "node scripts/build_data.mjs",
-    "test": "node scripts/test_rules.mjs",
+    "refresh": "node scripts/refresh_data.mjs",
+    "styles": "node scripts/sync_styles.mjs",
+    "test": "node scripts/test_rules.mjs && node scripts/test_genrank.mjs",
     "deploy": "wrangler deploy"
   }
 }

@@ -12,6 +12,22 @@ export function jsonForScript(obj) {
   return JSON.stringify(obj).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
 }
 
+// ISO 시각 → "YYYY-MM-DD HH:MM KST" (스냅샷 관측·확인 시각 표기용)
+export function fmtKst(iso) {
+  const m = String(iso || "").match(/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/);
+  return m ? `${m[1]} ${m[2]} KST` : (String(iso || "").slice(0, 16) || "-");
+}
+
+// 사건 카드·재판정에 다는 GenRank 원문 링크 3종 (지어낸 URL 0 — 모두 스냅샷의 실제 링크)
+function sourceLinks(it) {
+  const l = (it && it.links) || [];
+  const out = [];
+  if (l[0]) out.push(["항목 원문", l[0]]);
+  if (l[1]) out.push(["질문 원문", l[1]]);
+  if (l[2]) out.push(["카테고리 원문", l[2]]);
+  return out;
+}
+
 const P = {
   scales: '<path d="M12 3v18M8 21h8M4 7h16M6 7l-3 6a3 3 0 0 0 6 0L6 7Zm12 0-3 6a3 3 0 0 0 6 0l-3-6Z"/>',
   gavel: '<path d="m14.5 12.5-8 8a2.12 2.12 0 1 1-3-3l8-8"/><path d="m16 16 6-6"/><path d="m8 8 6-6"/><path d="m9 7 8 8"/><path d="m21 11-8-8"/>',
@@ -89,6 +105,7 @@ function topbar(meta, active) {
   <nav class="nav" aria-label="주요 메뉴">
     <a href="/#cases" class="${isLobby ? "is-on" : ""}">오늘의 사건</a>
     <a href="/#rules">법정 규칙</a>
+    <a href="/live" class="${active === "live" ? "is-on" : ""}">실시간 API</a>
   </nav>
   <p class="src-tag"><span class="dot" aria-hidden="true"></span>출처: GenRank.com · ${esc(meta.weekLabel)}</p>
 </header>`;
@@ -104,14 +121,15 @@ function footer(meta, data) {
     </div>
     <div class="foot-meta">
       <p>데이터 출처: <a href="${esc(meta.sourceBase || "https://www.genrank.com/ko-kr")}" target="_blank" rel="noopener">${esc(meta.source || "GenRank.com")}</a> · ${esc(meta.weekLabel)} (${esc(meta.weekStart)}) · 방법론 ${esc(meta.methodologyVersion)} · 제품 ${esc(c.products ?? data.stats.products)} · 인용 ${esc(c.citations ?? data.stats.citations)}</p>
-      <p>GenRank.com과 별개로 운영하는 독립 프로토타입입니다. 구매를 권유하지 않으며, 판결은 공개 데이터를 정해진 규칙으로 계산한 참고용 결과입니다. AI 호출 0회 · KV 0회.</p>
+      <p>GenRank.com과 별개로 운영하는 독립 프로토타입입니다. 구매를 권유하지 않으며, 판결은 공개 데이터를 정해진 규칙으로 계산한 참고용 결과입니다. LLM 호출 0회 · KV 0회 · GenRank API v2 런타임 호출(캐시 10~60분 · 실패 시 스냅샷 폴백).</p>
     </div>
     <div class="foot-actions">
       <button type="button" class="link-btn" data-random-trial>${icon("refresh", 15)} 무작위 사건 소환</button>
+      <a class="link-btn" href="/live">${icon("eye", 15)} 실시간 GenRank API 상태</a>
       <a class="link-btn" href="${esc(meta.apiDocs || "https://www.genrank.com/api/v2/docs.md")}" target="_blank" rel="noopener">GenRank API v2 문서 ${icon("arrowUpRight", 14)}</a>
     </div>
   </div>
-  <p class="foot-bottom">© 2026 AI 거품 법정 · court v${COURT_VERSION} · data built ${esc(String(meta.dataBuiltAt || "").slice(0, 10))}</p>
+  <p class="foot-bottom">© 2026 AI 거품 법정 · court v${COURT_VERSION} · GenRank API v2 스냅샷 ${esc(meta.weekLabel)} (관측 ${esc(fmtKst(meta.observedAt || meta.builtAt))}) · data built ${esc(String(meta.dataBuiltAt || "").slice(0, 10))}</p>
 </footer>`;
 }
 
@@ -135,14 +153,24 @@ export function renderLobby(data, base) {
   const cards = today.map((c, i) => {
     const it = data.items[c.slug];
     const charge = buildCharge(it);
-    return `<a class="case-card" href="/trial/${encodeURIComponent(c.slug)}" style="--i:${i}">
-      <div class="case-top"><span class="case-no">사건 ${String(i + 1).padStart(2, "0")}</span><span class="case-tag">${esc(c.tag)}</span></div>
-      <p class="case-stat">${esc(c.stat)}</p>
-      <h3 class="case-name">${esc(c.name)}</h3>
-      <p class="case-cat">${esc(c.catName)} · ${esc(c.rank ?? "-")}위 / ${esc(c.total ?? "-")}</p>
-      <p class="case-charge">${esc(charge)}</p>
-      <span class="case-go">재판 참여 ${icon("arrowRight", 16)}</span>
-    </a>`;
+    const links = sourceLinks(it);
+    const cites = (it.citations || []).slice(0, 2);
+    return `<div class="case-item" style="--i:${i}">
+      <a class="case-card" href="/trial/${encodeURIComponent(c.slug)}">
+        <div class="case-top"><span class="case-no">사건 ${String(i + 1).padStart(2, "0")}</span><span class="case-tag">${esc(c.tag)}</span></div>
+        <p class="case-stat">${esc(c.stat)}</p>
+        <h3 class="case-name">${esc(c.name)}</h3>
+        <p class="case-cat">${esc(c.catName)} · ${esc(c.rank ?? "-")}위 / ${esc(c.total ?? "-")}</p>
+        <p class="case-charge">${esc(charge)}</p>
+        <span class="case-go">재판 참여 ${icon("arrowRight", 16)}</span>
+      </a>
+      <div class="case-src" aria-label="${esc(c.name)} 근거 원문 링크">
+        <span class="case-src-k">${icon("book", 12)} GenRank 근거 원문</span>
+        ${links.map(([label, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(label)} ${icon("arrowUpRight", 11)}</a>`).join("")}
+        ${cites.map((ct) => `<a class="case-cite" href="${esc(validUrl(ct[0]) || "#")}" target="_blank" rel="noopener nofollow">${esc(ct[1])} 인용 원문 ${icon("arrowUpRight", 11)}</a>`).join("")}
+        <span class="case-obs">관측 ${esc(week)} (${esc(meta.weekStart)}) · 확인 ${esc(fmtKst(meta.observedAt || meta.builtAt))} · 인용 ${esc((it.citations || []).length)}건</span>
+      </div>
+    </div>`;
   }).join("");
 
   const body = `
@@ -159,7 +187,7 @@ ${topbar(meta, "lobby")}
         <a class="btn btn-gold" href="#cases">오늘의 재판 사건 ${icon("arrowDown", 18)}</a>
         <button type="button" class="btn btn-ghost" data-focus-search>아무 제품이나 법정에 세우기</button>
       </div>
-      <p class="hero-note">LLM 호출 0 · KV 0 · 모든 증거는 ${esc(week)} 실측 스냅샷에서만</p>
+      <p class="hero-note">LLM 호출 0 · KV 0 · GenRank API v2 실측 스냅샷 + <a href="/live" class="hero-live-link">실시간 API 근거</a></p>
     </div>
     <aside class="docket" aria-label="법정 기록">
       <div class="docket-head"><span>COURT RECORD</span><span>${esc(week)}</span></div>
@@ -175,7 +203,7 @@ ${topbar(meta, "lobby")}
         <p>${esc(st.ugcCount)} / ${esc(st.citations.toLocaleString("en-US"))}건 · 나머지는 공식몰·언론·쇼핑 플랫폼·영상</p>
       </div>
       <div class="docket-seal" aria-hidden="true">${sealRound("판결")}</div>
-      <p class="docket-foot"><a href="${esc(meta.sourceBase || "https://www.genrank.com/ko-kr")}" target="_blank" rel="noopener">GenRank.com</a> ${esc(week)} · 방법론 ${esc(meta.methodologyVersion)} · ${esc(meta.weekStart)}</p>
+      <p class="docket-foot"><a href="${esc(meta.sourceBase || "https://www.genrank.com/ko-kr")}" target="_blank" rel="noopener">GenRank.com</a> ${esc(week)} · 방법론 ${esc(meta.methodologyVersion)} · ${esc(meta.weekStart)}<br>관측 ${esc(fmtKst(meta.observedAt || meta.builtAt))} · 계산 근거 <a href="/api/health" target="_blank" rel="noopener">/api/health</a> · <a href="/live">실시간 API</a></p>
     </aside>
   </section>
 
@@ -203,6 +231,20 @@ ${topbar(meta, "lobby")}
       <p class="sec-desc">8가지 반전 원형으로 실제 스냅샷에서 자동 선정했습니다.<br>합의 붕괴 · 국내 AI 사각지대 · 커뮤니티 인용 · 1위인데 0/6 · 역주행 · 4주 급등락.</p>
     </div>
     <div class="case-grid">${cards}</div>
+  </section>
+
+  <section class="api-strip" id="api" aria-label="GenRank API v2 런타임 연동">
+    <div class="api-strip-head">
+      <p class="kicker"><span class="kicker-bar" aria-hidden="true"></span>GENRANK API v2 · RUNTIME</p>
+      <h2 class="sec-title">판결 근거는 실시간 GenRank API v2로 확인합니다</h2>
+      <p class="sec-desc">번들 스냅샷(${esc(week)} · 관측 ${esc(fmtKst(meta.observedAt || meta.builtAt))})을 기본 증거로 쓰고, <code>src/genrank.js</code>가 <code>https://www.genrank.com/api/v2</code>를 런타임에 직접 호출해 최신 완료 주차와 제품 순위를 확인합니다. 응답은 캐시(10~60분)되고, 키 없음·한도 초과·타임아웃이면 스냅샷으로 폴백합니다.</p>
+    </div>
+    <div class="api-grid">
+      <a class="api-card" href="/api/genrank/runs" target="_blank" rel="noopener"><strong>GET /api/genrank/runs</strong><span>→ <code>/runs?language=ko&amp;weeks=4</code> 최신 완료 주차</span></a>
+      <a class="api-card" href="/api/genrank/live" target="_blank" rel="noopener"><strong>GET /api/genrank/live</strong><span>→ <code>/runs</code> + <code>/categories/{{key}}/rankings</code> 실시간 확인</span></a>
+      <a class="api-card" href="/api/genrank/entity/airpods-pro-3" target="_blank" rel="noopener"><strong>GET /api/genrank/entity/{{slug}}</strong><span>→ <code>/entities/{{id}}/overview</code> 제품별 실시간 개요</span></a>
+      <a class="api-card" href="/live"><strong>실시간 API 근거 보기</strong><span>응답 상태 · 캐시 · 쿼터 · 스냅샷 폴백을 그대로 표시</span></a>
+    </div>
   </section>
 
   <section class="rules" id="rules">
@@ -343,11 +385,8 @@ export function renderTrial(data, slug, base, activeEnv) {
     </a>`;
   }).join("");
 
-  const srcLinks = [
-    it.links[0] && ["항목 원문", it.links[0]],
-    it.links[1] && ["질문 원문", it.links[1]],
-    it.links[2] && ["카테고리 원문", it.links[2]],
-  ].filter(Boolean);
+  const srcLinks = sourceLinks(it);
+  const citeLinks = (it.citations || []).slice(0, 3).map((ct) => [ct[1], ct[0]]);
 
   const facts = [
     { k: "AI 합의", v: `${s.m}/${s.of}`, sub: s.prevM != null ? `지난주 ${s.prevM}/${s.prevOf}` : "지난주 비교 없음" },
@@ -370,7 +409,12 @@ export function renderTrial(data, slug, base, activeEnv) {
     url: `${base}/trial/${encodeURIComponent(slug)}`,
     base,
     weekLabel: meta.weekLabel,
+    weekStart: meta.weekStart,
+    observedAt: meta.observedAt || meta.builtAt,
     source: meta.source || "GenRank.com",
+    entityId: it.eid || null,
+    links: { entity: it.links[0] || null, question: it.links[1] || null, category: it.links[2] || null },
+    dataVerdictLabel: `${dv.label} (${dv.sub})`,
     verdict: { score: verdict.score, verdict: verdict.verdict, insufficient: !!verdict.insufficient },
     factors: verdict.factors,
     evidences: { p: ev.prosecution.map((e) => e.title), d: ev.defense.map((e) => e.title) },
@@ -401,7 +445,11 @@ ${topbar(meta, "trial")}
       <p class="kicker"><span class="kicker-bar" aria-hidden="true"></span>${esc(tag)} · ${esc(catName)} · GenRank ${esc(rank ?? "-")}위 / ${esc(total ?? "-")}개</p>
       <h1 class="accused-name">${esc(it.name)}</h1>
       <p class="charge"><span class="charge-label">기소장</span><span>${esc(charge)}</span></p>
-      ${srcLinks.length ? `<p class="accused-src"><span class="accused-src-k">${icon("book", 13)} 근거 원문</span>${srcLinks.map(([label, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(label)} ${icon("arrowUpRight", 12)}</a>`).join("")}<span class="accused-src-src">출처: GenRank.com · ${esc(meta.weekLabel)}</span></p>` : ""}
+      ${srcLinks.length ? `<p class="accused-src"><span class="accused-src-k">${icon("book", 13)} 근거 원문</span>${srcLinks.map(([label, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(label)} ${icon("arrowUpRight", 12)}</a>`).join("")}${citeLinks.map(([dom, u]) => validUrl(u) ? `<a class="accused-cite" href="${esc(u)}" target="_blank" rel="noopener nofollow">${esc(dom)} 인용 원문 ${icon("arrowUpRight", 11)}</a>` : "").join("")}<span class="accused-src-src">출처: GenRank.com · ${esc(meta.weekLabel)} · 관측 ${esc(meta.weekStart)} · 확인 ${esc(fmtKst(meta.observedAt || meta.builtAt))}</span></p>` : ""}
+      <div class="live-check" id="live-check" data-slug="${esc(slug)}">
+        <button type="button" class="link-btn" id="btn-live-check">${icon("refresh", 14)} 실시간 GenRank API v2로 다시 확인</button>
+        <span class="live-check-status" id="live-check-status" role="status"></span>
+      </div>
     </div>
     <dl class="accused-facts">${facts}</dl>
   </section>
@@ -505,6 +553,36 @@ ${topbar(meta, "trial")}
         <ul class="factors" id="factors">${factorsHtml}</ul>
       </div>
 
+      <nav class="next-actions" aria-label="판결 후 다음 행동">
+        <p class="next-actions-k">${icon("gavel", 15)} 판결 후 다음 행동</p>
+        <div class="na-grid">
+          <a class="na-card na-1" href="${nextCase ? "/trial/" + encodeURIComponent(nextCase.slug) : "/"}" id="na-next">
+            <span class="na-no">①</span>
+            <strong>다음 사건 계속 심리하기</strong>
+            <small>${esc(nextCase ? `${nextCase.name} · ${nextCase.tag}` : "오늘의 재판 사건 보기")} ${icon("arrowRight", 13)}</small>
+          </a>
+          <button type="button" class="na-card na-2" id="na-copy">
+            <span class="na-no">②</span>
+            <strong>내 판결 결과 링크 공유·복사</strong>
+            <small>이 사건 판결 링크와 요약을 복사합니다 ${icon("copy", 13)}</small>
+          </button>
+          <button type="button" class="na-card na-3" id="na-records" aria-expanded="false" aria-controls="records-panel">
+            <span class="na-no">③</span>
+            <strong>전체 판결 기록표</strong>
+            <small>내가 내린 판결 vs AI 쏠림(데이터 기준 판결) 비교</small>
+          </button>
+          <a class="na-card na-4" href="/live?slug=${encodeURIComponent(slug)}" id="na-live">
+            <span class="na-no">④</span>
+            <strong>실시간 GenRank API 근거 보기</strong>
+            <small>${esc(meta.source || "GenRank.com")} API v2 · 원문 링크 · 스냅샷/라이브 출처 ${icon("arrowUpRight", 13)}</small>
+          </a>
+        </div>
+        <section class="records-panel is-hidden" id="records-panel" aria-label="내 판결 기록표">
+          <div class="records-head"><h4>${icon("book", 15)} 내 판결 기록표</h4><p>이 브라우저(localStorage)에 저장된 판결만 표시합니다. 실제 다른 사용자 통계가 아닙니다.</p></div>
+          <div class="records-table-wrap" id="records-table"></div>
+        </section>
+      </nav>
+
       <div class="votes" id="votes">
         <h4>이 브라우저의 판결 기록</h4>
         <p class="votes-note">${icon("info", 14)} 실제 다른 사용자 통계가 아닙니다. 이 브라우저(localStorage)에 저장된 판결만 집계합니다.</p>
@@ -582,6 +660,128 @@ ${footer(meta, data)}
     image: base + "/og.png",
     jsonLd: trialLd,
   }) + body;
+}
+
+// ======================= 실시간 GenRank API 근거 (/live) =======================
+export function renderLive(data, base, slug) {
+  const meta = data.meta;
+  const st = data.stats;
+  const it = slug ? data.items[slug] : null;
+  const obs = fmtKst(meta.observedAt || meta.builtAt);
+  const today = buildToday(data);
+  const entityHtml = it ? `
+  <section class="live-entity" id="live-entity" data-slug="${esc(slug)}">
+    <div class="live-sec-head">
+      <p class="kicker"><span class="kicker-bar" aria-hidden="true"></span>ENTITY CHECK · ${esc(it.name)}</p>
+      <h2 class="sec-title">선택한 제품의 실시간 개요</h2>
+    </div>
+    <div class="live-entity-grid">
+      <div class="live-entity-card">
+        <p class="live-k">번들 스냅샷 (${esc(meta.weekLabel)})</p>
+        <dl class="live-dl">
+          <dt>제품</dt><dd>${esc(it.name)}</dd>
+          <dt>카테고리</dt><dd>${esc(it.cat[1])} · ${esc(it.cat[2] ?? "-")}위 / ${esc(it.cat[3] ?? "-")}개</dd>
+          <dt>AI 합의</dt><dd>${it.consensus ? esc(`${it.consensus.m}/${it.consensus.of}`) : "-"}</dd>
+          <dt>인용 원문</dt><dd>${esc((it.citations || []).length)}건</dd>
+          <dt>관측 · 확인</dt><dd>${esc(meta.weekStart)} · ${esc(obs)}</dd>
+        </dl>
+        <div class="live-links">
+          ${sourceLinks(it).map(([label, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(label)} ${icon("arrowUpRight", 12)}</a>`).join("")}
+          <a href="/trial/${encodeURIComponent(slug)}">재판정으로 돌아가기 ${icon("arrowRight", 12)}</a>
+        </div>
+      </div>
+      <div class="live-entity-result" id="live-entity-result" aria-live="polite">
+        <div class="live-loading"><span class="sd-spin" aria-hidden="true"></span>GenRank API v2 <code>/entities/{id}/overview</code> 호출 중…</div>
+      </div>
+    </div>
+  </section>` : `
+  <section class="live-entity-pick">
+    <div class="live-sec-head">
+      <p class="kicker"><span class="kicker-bar" aria-hidden="true"></span>제품별 실시간 확인</p>
+      <h2 class="sec-title">오늘의 사건으로 실시간 개요 확인하기</h2>
+    </div>
+    <div class="alt-list">${today.slice(0, 4).map((c) => `<a class="alt-card" href="/live?slug=${encodeURIComponent(c.slug)}">
+      <span class="alt-rank">${esc(c.rank ?? "-")}위</span>
+      <span class="alt-body"><strong>${esc(c.name)}</strong><small>${esc(c.tag)} · ${esc(c.stat)}</small></span>
+      <span class="alt-go">${icon("arrowRight", 16)}</span>
+    </a>`).join("")}</div>
+  </section>`;
+
+  const body = `
+${topbar(meta, "live")}
+<main class="live-page">
+  <nav class="crumbs" aria-label="사건 경로">
+    <a class="back" href="/">${icon("arrowRight", 15, "flip")} 법정 로비</a>
+    <span class="crumb-sep" aria-hidden="true">/</span>
+    <span class="crumb-case">실시간 GenRank API 근거</span>
+    <span class="crumb-src">출처: GenRank.com · ${esc(meta.weekLabel)}</span>
+  </nav>
+
+  <section class="live-hero">
+    <p class="kicker"><span class="kicker-bar" aria-hidden="true"></span>LIVE EVIDENCE · GENRANK API v2 · RUNTIME</p>
+    <h1 class="live-title">실시간 <em>GenRank API 근거</em></h1>
+    <p class="live-sub">이 사이트는 번들 스냅샷(<b>${esc(meta.weekLabel)}</b> · 관측 ${esc(obs)})을 증거의 기본값으로 쓰고,<br><code>src/genrank.js</code>가 <code>${esc(meta.apiBase || "https://www.genrank.com/api/v2")}</code>를 런타임에 직접 호출해 최신 완료 주차·카테고리 순위·제품 개요를 확인합니다.</p>
+    <p class="live-policy">${icon("info", 15)} 서버 사이드 Worker secret(<code>GENRANK_API_KEY</code>)로만 호출합니다. 응답은 Cache API + 메모리에 10~60분 캐시되고, 키 없음 · 한도 초과(429) · 타임아웃 · 5xx이면 번들 스냅샷으로 자동 폴백해 사이트가 멈추지 않습니다. 폴백 시에는 <code>source: "snapshot_fallback"</code>을 그대로 표시합니다.</p>
+  </section>
+
+  <section class="live-snapshot" aria-label="번들 스냅샷 관측 정보">
+    <div class="live-stat"><span>관측 주차</span><strong>${esc(meta.weekLabel)}</strong><small>${esc(meta.weekStart)} ~ · 방법론 ${esc(meta.methodologyVersion)}</small></div>
+    <div class="live-stat"><span>스냅샷 확인 시각</span><strong>${esc(obs)}</strong><small>원본 built_at ${esc(meta.builtAt || "-")}</small></div>
+    <div class="live-stat"><span>심리 대상</span><strong>${esc(st.products)}</strong><small>제품 · 인용 ${esc(st.citations.toLocaleString("en-US"))}건</small></div>
+    <div class="live-stat"><span>런타임 클라이언트</span><strong>src/genrank.js</strong><small>API Base ${esc(meta.apiBase || "https://www.genrank.com/api/v2")}</small></div>
+  </section>
+
+  <section class="live-status-sec" aria-label="실시간 API 응답 상태">
+    <div class="live-sec-head">
+      <p class="kicker"><span class="kicker-bar" aria-hidden="true"></span>LIVE RESPONSE</p>
+      <h2 class="sec-title">지금 GenRank API v2 응답</h2>
+      <p class="sec-desc">이 영역은 페이지를 열 때 브라우저가 <code>/api/genrank/live</code>를 호출해 실제 응답을 그대로 그립니다. 스냅샷 폴백이면 그 사실과 이유를 숨기지 않고 표시합니다.</p>
+    </div>
+    <div class="live-status-card" id="live-status" aria-live="polite">
+      <div class="live-loading"><span class="sd-spin" aria-hidden="true"></span>GenRank API v2에 실시간으로 연결 중…</div>
+    </div>
+  </section>
+${entityHtml}
+
+  <section class="live-endpoints" aria-label="런타임 API 경로">
+    <div class="live-sec-head">
+      <p class="kicker"><span class="kicker-bar" aria-hidden="true"></span>ENDPOINTS · CODE MAP</p>
+      <h2 class="sec-title">코드에서 바로 보이는 호출 경로</h2>
+    </div>
+    <div class="live-table-wrap">
+      <table class="live-table">
+        <thead><tr><th>이 사이트 엔드포인트</th><th>Worker 처리</th><th>GenRank.com API v2 호출</th><th>반환</th></tr></thead>
+        <tbody>
+          <tr><td><a href="/api/health" target="_blank" rel="noopener"><code>GET /api/health</code></a></td><td><code>src/worker.js</code></td><td>—</td><td>버전 · 주차 · 관측 시각 · API 연동 상태</td></tr>
+          <tr><td><a href="/api/genrank/runs" target="_blank" rel="noopener"><code>GET /api/genrank/runs</code></a></td><td><code>getRuns()</code></td><td><code>GET /runs?language=ko&amp;weeks=4</code></td><td>최신 완료 주차 · 스냅샷 대비 갱신 필요 여부 · 쿼터</td></tr>
+          <tr><td><a href="/api/genrank/live" target="_blank" rel="noopener"><code>GET /api/genrank/live</code></a></td><td><code>getLiveSummary()</code></td><td><code>GET /runs</code> + <code>GET /categories/{key}/rankings?language=ko&amp;limit=5</code></td><td>실시간 상태 · 카테고리 상위 5 · 캐시 · cron 점검 상태</td></tr>
+          <tr><td><code>GET /api/genrank/entity/{slug}</code></td><td><code>getEntityLive()</code></td><td><code>GET /entities/{id}/overview?language=ko</code></td><td>제품별 실시간 순위 · 점수 · 스냅샷 일치 여부</td></tr>
+          <tr><td><code>scheduled()</code> Cron Trigger</td><td><code>runScheduledCheck()</code></td><td><code>GET /runs?language=ko&amp;weeks=2</code></td><td>새 완료 주차 감지 → Cache API에 점검 상태 기록</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="live-doc-links">GenRank API v2 문서: <a href="${esc(meta.apiDocs || "https://www.genrank.com/api/v2/docs.md")}" target="_blank" rel="noopener">www.genrank.com/api/v2/docs.md ${icon("arrowUpRight", 12)}</a> · 데이터 출처: <a href="${esc(meta.sourceBase || "https://www.genrank.com/ko-kr")}" target="_blank" rel="noopener">GenRank.com ${esc(meta.weekLabel)} ${icon("arrowUpRight", 12)}</a></p>
+  </section>
+
+  <section class="live-cron" aria-label="주간 자동 갱신 구조">
+    <div class="live-sec-head">
+      <p class="kicker"><span class="kicker-bar" aria-hidden="true"></span>WEEKLY REFRESH</p>
+      <h2 class="sec-title">새 측정 주 자동 갱신 구조</h2>
+    </div>
+    <ol class="live-steps">
+      <li><b>① Worker Cron Trigger</b> <code>wrangler.toml</code> — 매일 06:00 KST(<code>0 21 * * *</code>) · 일요일 03:00 KST(<code>0 18 * * 6</code>)에 <code>scheduled()</code>가 <code>GET /runs?language=ko&amp;weeks=2</code>로 최신 완료 주차를 확인하고 Cache API에 점검 상태를 기록합니다.</li>
+      <li><b>② <code>scripts/refresh_data.mjs</code></b> — 같은 <code>/runs</code> 확인 후 새 완료 주차가 있으면 새 스냅샷으로 <code>src/data.json</code>을 재빌드하고 테스트·배포까지 이어갑니다.</li>
+      <li><b>③ GitHub Actions <code>.github/workflows/weekly-refresh.yml</code></b> — 매주 일요일 03:00 KST에 같은 스크립트를 예약 실행합니다(<code>workflow_dispatch</code> 수동 실행 가능).</li>
+      <li><b>④ 화면 자동 갱신</b> — 새 스냅샷이 배포되면 오늘의 재판 사건 8건·모든 재판정의 "지난주 대비" 수치·관측 시각이 하드코딩 없이 자동으로 바뀝니다.</li>
+    </ol>
+  </section>
+</main>
+${footer(meta, data)}
+<script src="/app.js?v=${COURT_VERSION}" defer></script>`;
+
+  const title = it ? `${it.name} 실시간 GenRank API 근거 | AI 거품 법정` : "실시간 GenRank API 근거 | AI 거품 법정";
+  const desc = `AI 거품 법정의 런타임 GenRank.com API v2 연동 상태 — 최신 완료 주차, 카테고리 순위, 제품별 개요를 실시간으로 확인하고 스냅샷 폴백·캐시·쿼터를 정직하게 표시합니다.`;
+  return head({ title, description: desc, canonical: base + "/live", image: base + "/og.png" }) + body;
 }
 
 // ======================= 404 =======================

@@ -1,3 +1,25 @@
+/* ============================================================================
+   AI 거품 법정 — 편집 디자인 법정 테마 (v1.2.0) · CANONICAL STYLESHEET
+   이 파일이 스타일의 원본(source of truth)입니다. `node scripts/sync_styles.mjs`가
+   public/styles.css 로 그대로 복사하며, 단위 테스트가 두 파일이 같은지 검사합니다.
+   (흔한 AI 디자인 템플릿을 쓰지 않고 직접 작성한 토큰·컴포넌트 규칙입니다.)
+
+   1) DESIGN TOKENS (:root)
+      잉크 차콜      --ink #12100D · --ink-2 #1A1713 · --ink-3 #23201A
+      크림 판결문 종이 --paper #F4EDDF · --paper-2 #E9DEC8 · --paper-3 #DDD0B5
+      버밀리온 도장   --red #D5352A · --red-2 #F05A4A · --red-deep #A02017
+      골드 저울      --gold #C9A24B · --gold-2 #E7C87E
+      레이아웃       --wrap 1280px · --shadow
+   2) TYPOGRAPHY (Pretendard Variable, 오픈소스 OFL)
+      키커 11.5px/800 대문자 · 제목 900 클램프 · 본문 16px/450 · 판결문 카드 1080×1350
+   3) STRUCTURE
+      Base/토큰 → kicker·buttons → topbar → hero + docket → search → case-grid →
+      api-strip (v1.2.0) → rules → trial/accused → arena/evidence → bench/verdict →
+      reveal · next-actions · records-panel (v1.2.0) → share → after → live-page (v1.2.0) → footer → 반응형
+   4) ICONOGRAPHY
+      이모지 0 — 자체 SVG 아이콘(저울·판결봉·방패·책·외부링크 등, src/render.js P 맵)만 사용.
+   ============================================================================ */
+
 /* AI 거품 법정 — editorial courtroom theme
    ink #12100D · cream paper #F4EDDF · vermilion stamp #D5352A · gold scales #C9A24B */
 
@@ -1107,4 +1129,147 @@ img { max-width: 100%; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: 0.001s !important; animation-delay: 0s !important; transition-duration: 0.001s !important; }
   .case-card:hover, .btn-gold:hover, .vbtn:hover, .alt-card:hover, .next-case:hover { transform: none; }
+}
+
+
+/* ============================================================================
+   v1.2.0 — GenRank API v2 runtime · 원문 링크/관측 시각 · 판결 후 다음 행동 · /live
+   ============================================================================ */
+.hero-live-link { color: var(--gold-2); border-bottom: 1px solid rgba(201, 162, 75, 0.5); text-decoration: none; }
+.hero-live-link:hover { color: var(--cream); }
+
+/* 로비 사건 카드: 카드 아래 3종 원문 링크 + 관측 주차·확인 시각 */
+.case-item { display: flex; flex-direction: column; min-width: 0; }
+.case-item .case-card { flex: 1; }
+.case-src { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 9px; padding: 9px 11px 10px; border: 1px solid var(--line); background: rgba(244, 237, 223, 0.035); font-size: 11.5px; font-weight: 700; line-height: 1.45; }
+.case-src-k { display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; font-weight: 800; letter-spacing: 0.04em; color: var(--muted-2); }
+.case-src a { display: inline-flex; align-items: center; gap: 2px; color: var(--gold-2); text-decoration: none; border-bottom: 1px solid rgba(201, 162, 75, 0.35); }
+.case-src a:hover { color: var(--cream); border-bottom-color: var(--cream); }
+.case-src a.case-cite { color: var(--muted); border-bottom-color: rgba(244, 237, 223, 0.22); }
+.case-src a.case-cite:hover { color: var(--cream); }
+.case-obs { flex: 1 0 100%; font-size: 10.5px; font-weight: 600; color: var(--muted-2); letter-spacing: 0.01em; }
+
+/* 로비 GenRank API v2 스트립 */
+.api-strip { padding: 52px 0 58px; border-top: 1px solid var(--line); }
+.api-strip-head { max-width: 880px; }
+.api-strip-head .sec-title { margin-top: 8px; }
+.api-strip-head .sec-desc { margin-top: 10px; }
+.api-strip code, .live-page code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.92em; color: var(--gold-2); background: rgba(201, 162, 75, 0.1); padding: 1px 5px; border-radius: 3px; }
+.api-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 22px; }
+.api-card { display: flex; flex-direction: column; gap: 6px; padding: 16px 16px 15px; border: 1px solid var(--line); background: linear-gradient(180deg, rgba(244, 237, 223, 0.05), rgba(244, 237, 223, 0.015)); text-decoration: none; color: var(--cream); transition: border-color 0.2s ease, transform 0.2s ease, background 0.2s ease; }
+.api-card:hover { border-color: var(--gold); transform: translateY(-2px); background: var(--gold-wash); }
+.api-card strong { font-size: 13.5px; font-weight: 900; letter-spacing: -0.01em; color: var(--gold-2); overflow-wrap: anywhere; }
+.api-card span { font-size: 12px; line-height: 1.5; color: var(--muted); }
+
+/* 재판정: 관측 시각 · 실시간 확인 */
+.accused-src-obs { color: var(--muted-2); font-weight: 600; }
+.accused-src a.accused-cite { color: var(--muted); border-bottom-color: rgba(244, 237, 223, 0.22); }
+.accused-src a.accused-cite:hover { color: var(--cream); }
+.live-check { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; }
+.live-check-status { font-size: 12px; font-weight: 600; color: var(--muted); line-height: 1.5; }
+.live-check-status[data-state="live"] { color: var(--gold-2); }
+.live-check-status a { color: var(--gold-2); }
+.lc-live { color: var(--gold-2); font-weight: 900; letter-spacing: 0.08em; }
+.lc-fb { color: var(--muted); font-weight: 800; letter-spacing: 0.04em; }
+
+/* 판결 후 다음 행동 4버튼 */
+.next-actions { padding: 22px 0 24px; border-bottom: 1px solid var(--line); }
+.next-actions-k { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 900; letter-spacing: 0.12em; color: var(--gold-2); }
+.na-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.na-card { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px 16px; border: 1px solid var(--line); background: var(--ink-2); color: var(--cream); text-decoration: none; text-align: left; cursor: pointer; font-family: inherit; transition: border-color 0.2s ease, transform 0.2s ease, background 0.2s ease; }
+.na-card:hover { border-color: var(--gold); transform: translateY(-2px); background: var(--gold-wash); }
+.na-card.na-1 { border-left: 3px solid var(--red); }
+.na-card.na-4 { border-left: 3px solid var(--gold); }
+.na-no { font-size: 16px; font-weight: 900; color: var(--gold-2); line-height: 1; }
+.na-card strong { font-size: 14.5px; font-weight: 850; letter-spacing: -0.015em; }
+.na-card small { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 600; color: var(--muted); line-height: 1.45; }
+
+/* 판결 기록표 */
+.records-panel { margin-top: 14px; padding: 16px 16px 14px; border: 1px solid var(--line); background: rgba(0, 0, 0, 0.2); }
+.records-panel.is-hidden { display: none; }
+.records-head h4 { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 800; }
+.records-head p { margin-top: 4px; font-size: 11.5px; color: var(--muted-2); }
+.records-sum { margin-top: 10px; font-size: 12.5px; color: var(--muted); }
+.records-table-wrap { overflow-x: auto; margin-top: 8px; }
+.records-table { width: 100%; border-collapse: collapse; font-size: 12.5px; min-width: 640px; }
+.records-table th, .records-table td { padding: 8px 9px; border-bottom: 1px solid var(--line-2); text-align: left; vertical-align: middle; }
+.records-table th { font-size: 10.5px; font-weight: 800; letter-spacing: 0.05em; color: var(--muted-2); white-space: nowrap; }
+.records-table a { color: var(--cream); text-decoration: none; border-bottom: 1px solid rgba(244, 237, 223, 0.25); font-weight: 700; }
+.rec-pill { display: inline-block; padding: 2px 7px; border: 1px solid currentColor; font-size: 11px; font-weight: 800; white-space: nowrap; }
+.rec-innocent { color: var(--gold-2); }
+.rec-hold { color: var(--paper); }
+.rec-guilty { color: var(--red-2); }
+.rec-match { color: var(--gold-2); font-weight: 800; }
+.rec-miss { color: var(--red-2); font-weight: 800; }
+.records-empty { font-size: 12.5px; color: var(--muted); padding: 8px 0; }
+
+/* /live — 실시간 GenRank API 근거 페이지 */
+.live-page { max-width: var(--wrap); margin: 0 auto; padding: 0 32px 90px; overflow-x: clip; }
+.live-hero { padding: 34px 0 8px; max-width: 940px; }
+.live-title { margin-top: 10px; font-size: clamp(34px, 4.4vw, 58px); font-weight: 900; letter-spacing: -0.045em; line-height: 1.05; }
+.live-title em { font-style: normal; color: var(--gold-2); }
+.live-sub { margin-top: 16px; font-size: 15.5px; line-height: 1.65; color: var(--muted); }
+.live-policy { margin-top: 16px; display: flex; gap: 8px; align-items: flex-start; font-size: 12.5px; line-height: 1.6; color: var(--muted-2); border-left: 3px solid var(--gold); padding: 10px 12px; background: var(--gold-wash); }
+.live-snapshot { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 28px; }
+.live-stat { padding: 14px 16px; border: 1px solid var(--line); background: var(--ink-2); display: flex; flex-direction: column; gap: 3px; }
+.live-stat span { font-size: 10.5px; font-weight: 800; letter-spacing: 0.08em; color: var(--muted-2); }
+.live-stat strong { font-size: 19px; font-weight: 900; letter-spacing: -0.02em; color: var(--cream); overflow-wrap: anywhere; }
+.live-stat small { font-size: 11px; color: var(--muted); }
+.live-status-sec, .live-entity, .live-entity-pick, .live-endpoints, .live-cron { margin-top: 52px; }
+.live-sec-head { max-width: 860px; }
+.live-sec-head .sec-title { margin-top: 8px; }
+.live-sec-head .sec-desc { margin-top: 8px; font-size: 13.5px; color: var(--muted); line-height: 1.6; }
+.live-status-card { margin-top: 18px; padding: 18px 18px 16px; border: 1px solid var(--line); background: var(--ink-2); }
+.live-loading { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+.live-status-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.live-badge { display: inline-block; padding: 3px 8px; font-size: 10.5px; font-weight: 900; letter-spacing: 0.1em; border: 1px solid currentColor; }
+.live-badge.is-live { color: var(--gold-2); }
+.live-badge.is-fb { color: var(--muted); }
+.live-meta { font-size: 11.5px; color: var(--muted-2); }
+.live-status-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+.live-cell { padding: 12px 13px; border: 1px solid var(--line-2); background: rgba(244, 237, 223, 0.03); display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.live-cell span { font-size: 10.5px; font-weight: 800; letter-spacing: 0.04em; color: var(--muted-2); }
+.live-cell strong { font-size: 17px; font-weight: 900; color: var(--cream); overflow-wrap: anywhere; }
+.live-cell small { font-size: 10.5px; color: var(--muted); line-height: 1.45; overflow-wrap: anywhere; }
+.live-cat { margin-top: 16px; }
+.live-k { font-size: 11px; font-weight: 800; letter-spacing: 0.05em; color: var(--muted-2); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.live-rank-table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12.5px; }
+.live-rank-table th, .live-rank-table td { padding: 7px 8px; border-bottom: 1px solid var(--line-2); text-align: left; }
+.live-rank-table th { font-size: 10.5px; color: var(--muted-2); font-weight: 800; }
+.live-fb-reason { margin-top: 10px; font-size: 12px; color: var(--red-2); line-height: 1.55; }
+.live-note { margin-top: 12px; font-size: 11.5px; color: var(--muted-2); line-height: 1.55; }
+.live-note a { color: var(--gold-2); }
+.live-entity-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; margin-top: 16px; }
+.live-entity-card, .live-entity-result { padding: 16px 18px; border: 1px solid var(--line); background: var(--ink-2); }
+.live-dl { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 6px 12px; margin-top: 10px; font-size: 13px; }
+.live-dl dt { color: var(--muted-2); font-weight: 700; font-size: 11.5px; }
+.live-dl dd { color: var(--cream); font-weight: 700; overflow-wrap: anywhere; }
+.live-links { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 12px; font-size: 12px; font-weight: 700; }
+.live-links a { color: var(--gold-2); text-decoration: none; border-bottom: 1px solid rgba(201, 162, 75, 0.35); display: inline-flex; align-items: center; gap: 2px; }
+.live-table-wrap { overflow-x: auto; margin-top: 16px; border: 1px solid var(--line); }
+.live-table { width: 100%; border-collapse: collapse; font-size: 12.5px; min-width: 760px; }
+.live-table th, .live-table td { padding: 10px 12px; border-bottom: 1px solid var(--line-2); text-align: left; vertical-align: top; line-height: 1.5; }
+.live-table th { font-size: 10.5px; letter-spacing: 0.05em; color: var(--muted-2); font-weight: 800; background: rgba(244, 237, 223, 0.03); }
+.live-table a { color: var(--gold-2); text-decoration: none; }
+.live-doc-links { margin-top: 12px; font-size: 12px; color: var(--muted); }
+.live-doc-links a { color: var(--gold-2); }
+.live-steps { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+.live-steps li { padding: 13px 15px; border: 1px solid var(--line-2); background: var(--ink-2); font-size: 13px; line-height: 1.6; color: var(--muted); }
+.live-steps b { color: var(--cream); font-weight: 800; }
+
+@media (max-width: 1180px) {
+  .api-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .live-status-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 980px) {
+  .live-snapshot { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .live-entity-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .live-page { padding-left: 16px; padding-right: 16px; }
+  .na-grid { grid-template-columns: minmax(0, 1fr); }
+  .api-grid { grid-template-columns: minmax(0, 1fr); }
+  .live-snapshot { grid-template-columns: minmax(0, 1fr); }
+  .live-status-grid { grid-template-columns: minmax(0, 1fr); }
+  .live-check .link-btn { width: 100%; justify-content: center; }
 }

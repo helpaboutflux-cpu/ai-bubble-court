@@ -8,7 +8,7 @@
 //   4) 오늘의 재판 사건 8건 자동 선정 (8가지 반전 원형)
 //   5) 검사 측 / 변호인 측 증거 목록 생성 (모두 GenRank 원문·실제 인용 URL 연결)
 
-export const COURT_VERSION = "1.1.0";
+export const COURT_VERSION = "1.2.0";
 
 export const VERDICTS = {
   innocent: { key: "innocent", label: "구매 승인", sub: "무죄", en: "NOT GUILTY", line: "사도 된다 — 근거가 충분하다", stamp: "무죄" },

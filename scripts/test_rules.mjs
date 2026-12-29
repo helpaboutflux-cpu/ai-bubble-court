@@ -7,7 +7,7 @@ import {
   buildToday, buildEvidence, buildCharge, computeVerdict, summarize,
   VERDICTS, THRESHOLDS, ARCHETYPES, classifyDomain,
 } from "../src/rules.js";
-import { renderLobby, renderTrial, renderNotFound } from "../src/render.js";
+import { renderLobby, renderTrial, renderNotFound, renderLive } from "../src/render.js";
 
 const BASE = "https://ai-bubble-court.helpaboutflux.workers.dev";
 
@@ -128,6 +128,47 @@ check("ssr trials: all 981 JSON-LD WebPage valid", ldBad === 0, String(ldBad));
 check("ssr trials: all 981 GenRank entity link in first HTML", evGenrank === 981, String(evGenrank));
 const nf = renderNotFound(data, BASE, "nope");
 check("ssr 404: noindex-free canonical + title", nf.includes("<title>사건을 찾을 수 없습니다") && nf.includes(`<link rel="canonical" href="${BASE}/">`));
+
+// 6) v1.2.0 — GenRank API v2 런타임 연동 · 원문 링크/관측 시각 · 판결 후 다음 행동 · 스타일 구조
+const pkg = JSON.parse(fs.readFileSync(path.join(HERE, "..", "package.json"), "utf8"));
+check("v1.2.0 version in package/rules/wrangler", pkg.version === "1.2.0" && m.courtVersion === "1.2.0" && fs.readFileSync(path.join(HERE, "..", "wrangler.toml"), "utf8").includes('COURT_VERSION = "1.2.0"'));
+check("data meta eid for all 981 items", Object.values(data.items).every((it) => typeof it.eid === "string" && it.eid.length > 10));
+check("data meta observedAt + apiBase", m.observedAt === "2026-12-28T07:59:38+09:00" && m.apiBase === "https://www.genrank.com/api/v2");
+
+const cssSrc = fs.readFileSync(path.join(HERE, "..", "src", "styles.css"), "utf8");
+const cssPub = fs.readFileSync(path.join(HERE, "..", "public", "styles.css"), "utf8");
+check("src/styles.css canonical equals public/styles.css", cssSrc === cssPub && cssSrc.length > 40000, `${cssSrc.length} chars`);
+check("styles tokens + v1.2 components documented", cssSrc.includes("DESIGN TOKENS") && cssSrc.includes("--ink: #12100d") && cssSrc.includes(".next-actions") && cssSrc.includes(".records-panel") && cssSrc.includes(".live-page"));
+
+// 로비: 사건 카드마다 원문 링크(항목·질문·카테고리) + 관측 주차·확인 시각
+const entityLinksLobby = (lobby.match(/href="https:\/\/www\.genrank\.com\/ko-kr\/e\//g) || []).length;
+const questionLinksLobby = (lobby.match(/href="https:\/\/www\.genrank\.com\/ko-kr\/q\//g) || []).length;
+const categoryLinksLobby = (lobby.match(/href="https:\/\/www\.genrank\.com\/ko-kr\/c\//g) || []).length;
+check("ssr lobby: case cards carry entity/question/category source links", entityLinksLobby >= 8 && questionLinksLobby >= 8 && categoryLinksLobby >= 8, `e${entityLinksLobby}/q${questionLinksLobby}/c${categoryLinksLobby}`);
+check("ssr lobby: observation week + checked time shown", lobby.includes("관측 2026-53 주 (2026-12-27)") && lobby.includes("확인 2026-12-28 07:59 KST"));
+check("ssr lobby: api-strip with runtime endpoints", lobby.includes('id="api"') && lobby.includes("/api/genrank/runs") && lobby.includes("/api/genrank/live") && lobby.includes("/api/genrank/entity/"));
+
+// 재판정: 판결 후 다음 행동 4가지 + 기록표 + 실시간 API 확인 버튼 + 관측 시각 (전 981개)
+let actBad = 0, liveBad = 0;
+for (const slug of slugs) {
+  const html = renderTrial(data, slug, BASE, {});
+  const okAct = html.includes('class="next-actions"') && html.includes('id="na-next"') && html.includes('id="na-copy"') && html.includes('id="na-records"') && html.includes('id="na-live"') && html.includes('id="records-panel"');
+  const okLive = html.includes('id="btn-live-check"') && html.includes(`data-slug="${escH(slug)}"`) && html.includes("/live?slug=") && html.includes("확인 2026-12-28 07:59 KST");
+  if (!okAct) actBad++;
+  if (!okLive) liveBad++;
+}
+check("ssr trials: all 981 post-verdict action flow (4 actions + records table)", actBad === 0, String(actBad));
+check("ssr trials: all 981 live API check + observation time", liveBad === 0, String(liveBad));
+
+const liveHtml = renderLive(data, BASE, "빈츠");
+check("ssr /live: runtime endpoints + upstream paths + cron structure", liveHtml.includes("/api/genrank/runs") && liveHtml.includes("/api/genrank/live") && liveHtml.includes("/api/genrank/entity/{slug}") && liveHtml.includes("https://www.genrank.com/api/v2") && liveHtml.includes("scripts/refresh_data.mjs") && liveHtml.includes("wrangler.toml"));
+check("ssr /live: snapshot observations + entity live container", liveHtml.includes("관측 ") && liveHtml.includes("2026-12-28 07:59 KST") && liveHtml.includes('id="live-status"') && liveHtml.includes('id="live-entity-result"'));
+
+// 주간 갱신 스크립트 · GitHub Actions 워크플로 · genrank 클라이언트 파일 존재
+check("scripts/refresh_data.mjs calls GenRank API v2 /runs", /api\/v2|API_BASE/.test(fs.readFileSync(path.join(HERE, "refresh_data.mjs"), "utf8")) && fs.readFileSync(path.join(HERE, "refresh_data.mjs"), "utf8").includes("/runs?language=ko&weeks=3"));
+check("weekly refresh workflow template present (scripts/github-workflow-weekly-refresh.yml)", fs.readFileSync(path.join(HERE, "github-workflow-weekly-refresh.yml"), "utf8").includes("cron:") && fs.readFileSync(path.join(HERE, "github-workflow-weekly-refresh.yml"), "utf8").includes("refresh_data.mjs"));
+const genrankSrc = fs.readFileSync(path.join(HERE, "..", "src", "genrank.js"), "utf8");
+check("src/genrank.js contains real runtime fetch + Authorization + fallback", genrankSrc.includes("fetch(url") && genrankSrc.includes("Authorization") && genrankSrc.includes("snapshot_fallback") && genrankSrc.includes("https://www.genrank.com/api/v2"));
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

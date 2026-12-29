@@ -7,6 +7,7 @@
   const enc = (s) => encodeURIComponent(s);
   const escHtml = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   const goTrial = (slug) => { window.location.href = "/trial/" + enc(slug); };
+  const iconArrow = () => "↗";
 
   const normKo = (s) => String(s || "").normalize("NFKC").toLowerCase().replace(/[^0-9a-z\uac00-\ud7a3]+/g, "");
 
@@ -260,7 +261,51 @@
     guilty: { label: "거품 기각", sub: "유죄", stamp: "유죄", line: "지금은 사지 마라 — 거품이 의심된다", color: "#f05a4a" },
   };
   const LS_KEY = "bubblecourt.v1.votes";
+  const REC_KEY = "bubblecourt.v1.records";
   const PREFERS_REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+
+  /* ---- 판결 링크 복사 도우미 ---- */
+  function fallbackCopy(text) {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      const done = document.execCommand("copy");
+      ta.remove();
+      return !!done;
+    } catch (_) { return false; }
+  }
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).then(() => true).catch(() => fallbackCopy(text));
+    }
+    return Promise.resolve(fallbackCopy(text));
+  }
+
+  /* ---- 내 판결 기록 (localStorage, 이 브라우저 전용) ---- */
+  function loadRecords() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(REC_KEY) || "[]");
+      return Array.isArray(raw) ? raw.filter((r) => r && r.slug) : [];
+    } catch (_) { return []; }
+  }
+  function saveRecord(D, userV) {
+    const info = VERD[userV] || VERD.hold;
+    const list = loadRecords().filter((r) => r.slug !== D.slug);
+    list.unshift({
+      slug: D.slug,
+      name: D.name,
+      user: userV,
+      userLabel: `${info.label} (${info.sub})`,
+      data: D.verdict.verdict,
+      dataLabel: D.dataVerdictLabel || (VERD[D.verdict.verdict] ? `${VERD[D.verdict.verdict].label} (${VERD[D.verdict.verdict].sub})` : String(D.verdict.verdict)),
+      score: D.verdict.score,
+      weekLabel: D.weekLabel,
+      ts: new Date().toISOString(),
+    });
+    try { localStorage.setItem(REC_KEY, JSON.stringify(list.slice(0, 100))); } catch (_) {}
+    return list;
+  }
 
   function sealSVG(text) {
     return `<svg class="seal-svg" viewBox="0 0 120 120" aria-hidden="true">
@@ -360,6 +405,12 @@
     const btnPng = $("#btn-png");
     const btnCopy = $("#btn-copy");
     const btnShare = $("#btn-share");
+    const naCopy = $("#na-copy");
+    const naRecords = $("#na-records");
+    const recordsPanel = $("#records-panel");
+    const recordsTable = $("#records-table");
+    const liveBtn = $("#btn-live-check");
+    const liveStatus = $("#live-check-status");
 
     const dv = VERD[D.verdict.verdict] || VERD.hold;
     let currentVerdict = null;
@@ -465,11 +516,98 @@
         if (userV === currentVerdict && revealEl && !revealEl.classList.contains("is-hidden")) return;
         currentVerdict = userV;
         const res = castVote(D.slug, userV);
+        saveRecord(D, userV);
         const t = tally(res.map, D.slug);
         renderVotes(res.entry, t);
         reveal(userV, { animate: true });
+        if (recordsPanel && !recordsPanel.classList.contains("is-hidden")) renderRecordsTable();
       });
     });
+
+    /* ---- 판결 후 다음 행동 ③: 전체 판결 기록표 (내 판결 vs AI 쏠림·데이터 기준 판결) ---- */
+    function renderRecordsTable() {
+      if (!recordsTable) return;
+      let list = loadRecords();
+      if (currentVerdict && !list.some((r) => r.slug === D.slug)) {
+        const info = VERD[currentVerdict] || VERD.hold;
+        list = [{ slug: D.slug, name: D.name, user: currentVerdict, userLabel: `${info.label} (${info.sub})`, data: D.verdict.verdict, dataLabel: D.dataVerdictLabel || `${dv.label} (${dv.sub})`, score: D.verdict.score, weekLabel: D.weekLabel, ts: new Date().toISOString() }, ...list];
+      }
+      if (!list.length) {
+        recordsTable.innerHTML = `<p class="records-empty">아직 기록된 판결이 없습니다 — 위에서 판결봉을 내리면 이 표에 쌓입니다.</p>`;
+        return;
+      }
+      const win = { innocent: 0, hold: 0, guilty: 0 };
+      list.forEach((r) => { if (win[r.user] != null) win[r.user]++ });
+      const rows = list.map((r) => {
+        const match = r.user === r.data;
+        const cls = r.user === "innocent" ? "v-innocent" : r.user === "guilty" ? "v-guilty" : "v-hold";
+        const when = String(r.ts || "").slice(0, 10);
+        return `<tr class="${cls}">
+          <td><a href="/trial/${enc(r.slug)}">${escHtml(r.name || r.slug)}</a></td>
+          <td><span class="rec-pill rec-${escHtml(r.user)}">${escHtml(r.userLabel || r.user)}</span></td>
+          <td>${escHtml(r.dataLabel || r.data)}</td>
+          <td>${r.score != null ? escHtml(r.score) + " / 100" : "-"}</td>
+          <td>${match ? `<span class="rec-match">일치</span>` : `<span class="rec-miss">불일치</span>`}</td>
+          <td>${escHtml(when)}</td>
+        </tr>`;
+      }).join("");
+      recordsTable.innerHTML = `<p class="records-sum">이 브라우저의 기록 <b>${list.length}건</b> — 구매 승인 ${win.innocent} · 보류 ${win.hold} · 거품 기각 ${win.guilty}</p>
+        <table class="records-table">
+          <thead><tr><th>사건(제품)</th><th>나의 판결</th><th>AI 쏠림 기준 판결</th><th>거품 의심 지수</th><th>일치</th><th>날짜</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>`;
+    }
+
+    if (naRecords && recordsPanel) {
+      naRecords.addEventListener("click", () => {
+        const open = recordsPanel.classList.toggle("is-hidden") === false;
+        naRecords.setAttribute("aria-expanded", open ? "true" : "false");
+        if (open) {
+          renderRecordsTable();
+          try { recordsPanel.scrollIntoView({ behavior: PREFERS_REDUCED ? "auto" : "smooth", block: "nearest" }); } catch (_) {}
+        }
+      });
+    }
+
+    /* ---- 판결 후 다음 행동 ②: 내 판결 결과 링크 공유·복사 ---- */
+    if (naCopy) {
+      naCopy.addEventListener("click", () => {
+        if (!currentVerdict) { setStatus("먼저 위에서 판결봉을 내려 주세요."); return; }
+        const info = VERD[currentVerdict] || VERD.hold;
+        const text = `AI 거품 법정 — ${D.name}\n나의 판결: ${info.label} (${info.sub})\nAI 쏠림 기준 판결: ${dv.label} (${dv.sub}) · 거품 의심 지수 ${D.verdict.score}/100\n${D.url}`;
+        copyText(text).then((ok) => {
+          setStatus(ok ? "내 판결 결과와 링크를 복사했습니다." : "복사 권한이 없습니다. 주소창의 링크를 직접 복사해 주세요.");
+        });
+      });
+    }
+
+    /* ---- 실시간 GenRank API v2 제품 개요 확인 (버튼 클릭 시에만 호출 — 호출 한도 보호) ---- */
+    if (liveBtn && liveStatus) {
+      liveBtn.addEventListener("click", () => {
+        liveBtn.disabled = true;
+        liveStatus.dataset.state = "loading";
+        liveStatus.textContent = "GenRank API v2 /entities/{id}/overview 호출 중…";
+        fetch(`/api/genrank/entity/${enc(D.slug)}`, { headers: { Accept: "application/json" } })
+          .then((r) => r.json())
+          .then((j) => {
+            liveBtn.disabled = false;
+            if (j && j.ok && j.live) {
+              const rankTxt = j.live.rank != null ? `${j.live.category || ""} ${j.live.rank}위 / ${j.live.total != null ? j.live.total + "개" : "-"}` : "순위 정보 없음";
+              liveStatus.dataset.state = "live";
+              liveStatus.innerHTML = `<b class="lc-live">LIVE</b> ${escHtml(j.live.weekStart || "-")} 주 · ${escHtml(rankTxt)}${j.live.rankMatchesSnapshot ? " · 스냅샷 순위와 일치" : " · 스냅샷과 차이 있음"} · ${j.cached ? "캐시" : "라이브"} ${escHtml(j.tookMs)}ms · <a href="/live?slug=${enc(D.slug)}">자세히 ${iconArrow()}</a>`;
+            } else {
+              const code = (j && j.fallback && (j.fallback.code || j.fallback.reason)) || (j && j.error) || "unavailable";
+              liveStatus.dataset.state = "fallback";
+              liveStatus.innerHTML = `<b class="lc-fb">SNAPSHOT FALLBACK</b> ${escHtml(code)} — 번들 스냅샷 ${escHtml(D.weekLabel)} 기준으로 표시 중 · <a href="/live?slug=${enc(D.slug)}">자세히 ${iconArrow()}</a>`;
+            }
+          })
+          .catch(() => {
+            liveBtn.disabled = false;
+            liveStatus.dataset.state = "fallback";
+            liveStatus.innerHTML = `<b class="lc-fb">SNAPSHOT FALLBACK</b> GenRank API v2에 연결하지 못했습니다 — 번들 스냅샷 ${escHtml(D.weekLabel)} 기준으로 표시 중입니다.`;
+          });
+      });
+    }
 
     /* ---- 공유 판결문 캔버스 ---- */
     const C = {
@@ -657,30 +795,7 @@
     }
     if (btnCopy) {
       btnCopy.addEventListener("click", () => {
-        const text = D.url;
-        const ok = () => setStatus("판결 링크를 복사했습니다.");
-        const fail = () => setStatus("복사 권한이 없습니다. 주소창의 링크를 직접 복사해 주세요.");
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(text).then(ok).catch(() => {
-            try {
-              const ta = document.createElement("textarea");
-              ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
-              document.body.appendChild(ta); ta.select();
-              const done = document.execCommand("copy");
-              ta.remove();
-              done ? ok() : fail();
-            } catch (_) { fail(); }
-          });
-        } else {
-          try {
-            const ta = document.createElement("textarea");
-            ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
-            document.body.appendChild(ta); ta.select();
-            const done = document.execCommand("copy");
-            ta.remove();
-            done ? ok() : fail();
-          } catch (_) { fail(); }
-        }
+        copyText(D.url).then((ok) => setStatus(ok ? "판결 링크를 복사했습니다." : "복사 권한이 없습니다. 주소창의 링크를 직접 복사해 주세요."));
       });
     }
     if (btnShare && navigator.share) {
@@ -708,10 +823,98 @@
     }
   }
 
+  /* ============================================================
+     4. /live — 실시간 GenRank API v2 근거 페이지
+     ============================================================ */
+  function fmtNum(n) { return n == null ? "-" : String(n); }
+
+  function renderLiveSummary(j) {
+    const live = j && j.source === "live";
+    const badge = live
+      ? `<span class="live-badge is-live">LIVE · 실시간 응답</span>`
+      : `<span class="live-badge is-fb">SNAPSHOT FALLBACK · 스냅샷 폴백</span>`;
+    const lc = j && j.latestCompleted;
+    const q = (j && j.quota) || null;
+    const cr = j && j.cron;
+    const crText = cr ? `마지막 점검 ${escHtml(cr.checkedAt || "-")} · cron ${escHtml(cr.cron || "-")} · ${cr.ok ? (cr.updateAvailable ? "새 주차 감지" : "최신 주차") : "점검 실패(폴백)"}` : "Cron 점검 기록 없음 — 첫 예약 실행(매일 06:00 KST · 일 03:00 KST) 후 기록됩니다";
+    const cat = (j && j.categoryRankings) || null;
+    let catHtml = "";
+    if (cat && cat.rankings && cat.rankings.length) {
+      const rows = cat.rankings.map((r) => `<tr>
+          <td>${escHtml(fmtNum(r.rank))}</td>
+          <td>${escHtml(r.name || r.slug || "-")}</td>
+          <td>${r.score != null ? escHtml(r.score) : "-"}</td>
+          <td>${escHtml(fmtNum(r.previous_rank))}</td>
+        </tr>`).join("");
+      catHtml = `<div class="live-cat">
+        <p class="live-k">${cat.ok ? "실시간 카테고리 순위" : "스냅샷 카테고리 순위 (폴백)"} · ${escHtml(cat.categoryName || cat.categoryKey || "")} · ${escHtml(cat.weekStart || "-")} 주${cat.total != null ? " · 전체 " + escHtml(cat.total) + "개" : ""}</p>
+        <table class="live-rank-table"><thead><tr><th>순위</th><th>제품</th><th>점수</th><th>지난주</th></tr></thead><tbody>${rows}</tbody></table>
+        ${cat.fallback ? `<p class="live-fb-reason">폴백 이유: ${escHtml(cat.fallback.code || cat.fallback.reason || "error")} — ${escHtml(cat.fallback.message || "")}</p>` : ""}
+      </div>`;
+    }
+    const err = j && j.runs && j.runs.fallback ? j.runs.fallback : null;
+    return `<div class="live-status-head">
+        ${badge}
+        <span class="live-meta">API 키 ${j && j.apiKeyConfigured ? "설정됨" : "미설정"} · 기준 <code>${escHtml((j && j.apiBase) || "https://www.genrank.com/api/v2")}</code></span>
+      </div>
+      <div class="live-status-grid">
+        <div class="live-cell"><span>최신 완료 주차 (live /runs)</span><strong>${escHtml(lc && lc.week_start ? lc.week_start : "-")}</strong><small>${lc && lc.completed_at ? "완료 " + escHtml(String(lc.completed_at).slice(0, 16).replace("T", " ")) + " UTC" : ""}${lc && lc.questions_completed != null ? " · " + escHtml(lc.questions_completed) + "문항" : ""}</small></div>
+        <div class="live-cell"><span>번들 스냅샷 주차</span><strong>${escHtml((j && j.snapshot && j.snapshot.weekStart) || "-")}</strong><small>${j && j.updateAvailable ? "새 주차 있음 — 갱신 필요" : "최신 주차와 일치"} · 관측 ${escHtml((j && j.snapshot && j.snapshot.observedAt) || "-")}</small></div>
+        <div class="live-cell"><span>쿼터 (실시간 헤더)</span><strong>${q ? `일 ${escHtml(fmtNum(q.dayRemaining))} / ${escHtml(fmtNum(q.dayLimit))}` : "-"}</strong><small>${q ? `분 ${escHtml(fmtNum(q.minuteRemaining))} / ${escHtml(fmtNum(q.perMinute))} · 월 ${escHtml(fmtNum(q.monthRemaining))} / ${escHtml(fmtNum(q.monthLimit))}` : "쿼터 헤더 없음(폴백)"}</small></div>
+        <div class="live-cell"><span>Cron 점검</span><strong>${cr ? (cr.ok ? (cr.updateAvailable ? "새 주차 감지" : "최신 주차") : "점검 실패 · 폴백") : "기록 없음"}</strong><small>${escHtml(crText)}</small></div>
+      </div>
+      ${catHtml}
+      ${err ? `<p class="live-fb-reason">runs 폴백 이유: ${escHtml(err.code || err.reason || "error")} — ${escHtml(err.message || "")}</p>` : ""}
+      <p class="live-note">${escHtml((j && j.note) || "")} · 응답 ${escHtml((j && j.fetchedAt) || "-")} · <a href="/api/genrank/live" target="_blank" rel="noopener">원본 JSON 보기 ↗</a></p>`;
+  }
+
+  function initLive() {
+    const statusEl = $("#live-status");
+    if (statusEl) {
+      fetch("/api/genrank/live", { headers: { Accept: "application/json" } })
+        .then((r) => r.json())
+        .then((j) => { statusEl.innerHTML = renderLiveSummary(j); })
+        .catch(() => {
+          statusEl.innerHTML = `<div class="live-fb-reason">실시간 상태를 불러오지 못했습니다 — <a href="/api/genrank/live" target="_blank" rel="noopener">/api/genrank/live</a>에서 직접 확인하세요. 사이트와 판결은 번들 스냅샷으로 정상 동작합니다.</div>`;
+        });
+    }
+
+    const ent = $("#live-entity");
+    const entRes = $("#live-entity-result");
+    if (ent && entRes) {
+      const slug = ent.dataset.slug;
+      fetch(`/api/genrank/entity/${enc(slug)}`, { headers: { Accept: "application/json" } })
+        .then((r) => r.json())
+        .then((j) => {
+          if (j && j.ok && j.live) {
+            const L = j.live;
+            entRes.innerHTML = `<p class="live-k"><span class="live-badge is-live">LIVE</span> GenRank API v2 · ${escHtml(L.weekStart || "-")} 주 · 생성 ${escHtml(String(L.generatedAt || "").slice(0, 16).replace("T", " "))} UTC</p>
+              <dl class="live-dl">
+                <dt>제품</dt><dd>${escHtml(L.name || j.name)}</dd>
+                <dt>실시간 순위</dt><dd>${escHtml(L.category || "-")} · ${escHtml(fmtNum(L.rank))}위 / ${escHtml(fmtNum(L.total))}개</dd>
+                <dt>점수</dt><dd>${L.score != null ? escHtml(L.score) : "-"}</dd>
+                <dt>스냅샷 일치</dt><dd>${L.rankMatchesSnapshot ? "순위 일치 (" + escHtml(fmtNum(L.rank)) + "위)" : "순위 차이 있음 — 스냅샷 " + escHtml(fmtNum(j.snapshot.rank)) + "위"}</dd>
+                <dt>질문 · 출처</dt><dd>질문 ${escHtml(fmtNum(L.questions))} · 출처 ${escHtml(fmtNum(L.sources))}</dd>
+              </dl>
+              <p class="live-note">${j.cached ? "캐시 응답" : "라이브 응답"} · ${escHtml(j.tookMs)}ms · 엔드포인트 <code>${escHtml(j.endpoint || "")}</code> · <a href="/api/genrank/entity/${enc(slug)}" target="_blank" rel="noopener">원본 JSON ↗</a></p>`;
+          } else {
+            const fb = (j && j.fallback) || {};
+            entRes.innerHTML = `<p class="live-k"><span class="live-badge is-fb">SNAPSHOT FALLBACK</span> ${escHtml(fb.code || fb.reason || (j && j.error) || "unavailable")}</p>
+              <p class="live-fb-reason">${escHtml(fb.message || "GenRank API v2 호출에 실패해 번들 스냅샷 기준으로 표시합니다.")}</p>
+              <dl class="live-dl"><dt>스냅샷 순위</dt><dd>${escHtml(j && j.snapshot ? j.snapshot.category + " · " + fmtNum(j.snapshot.rank) + "위 / " + fmtNum(j.snapshot.total) + "개" : "-")}</dd></dl>`;
+          }
+        })
+        .catch(() => {
+          entRes.innerHTML = `<p class="live-fb-reason">실시간 개요를 불러오지 못했습니다 — 번들 스냅샷 기준으로 표시합니다.</p>`;
+        });
+    }
+  }
+
   function init() {
     initSearch();
     initCommon();
     initTrial();
+    initLive();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();

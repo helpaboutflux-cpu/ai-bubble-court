@@ -96,6 +96,8 @@ for (const [slug, it] of Object.entries(itemsIn)) {
   items[slug] = {
     name: String(it.name || slug),
     entityName: String(it.entityName || ""),
+    // v1.2.0 — 런타임 GenRank API v2 `/entities/{id}/overview` 호출에 쓰는 실제 엔티티 ID (원본 스냅샷 필드 그대로)
+    eid: String(it.entityId || ""),
     group: String(it.group || ""),
     brand: brandSlugs.has(String(slug).toLowerCase()) ? 1 : 0,
     cat: [String(cat.key || ""), String(cat.name || it.categoryLabel || ""), cat.rank ?? null, cat.total ?? null],
@@ -213,10 +215,14 @@ const out = {
     source: meta.source || "GenRank.com",
     sourceBase: meta.source_base || "https://www.genrank.com/ko-kr",
     apiDocs: meta.api_docs || "",
+    apiBase: "https://www.genrank.com/api/v2",
+    // 스냅샷 관측 시각(원본 built_at) — 화면의 "관측 주차 · 확인 시각" 표기에 그대로 사용
+    observedAt: meta.built_at || "",
+    runtimeClient: "src/genrank.js",
     counts: meta.counts || {},
     models: (meta.models || []).map((m) => ({ id: m.id, name: m.name, provider: m.provider, weight: m.weight })),
     prev: prevMeta,
-    courtVersion: "1.1.0",
+    courtVersion: "1.2.0",
     dataBuiltAt: new Date().toISOString(),
     searchCount: search.length,
   },
