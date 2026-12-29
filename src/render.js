@@ -241,8 +241,8 @@ ${topbar(meta, "lobby")}
     </div>
     <div class="api-grid">
       <a class="api-card" href="/api/genrank/runs" target="_blank" rel="noopener"><strong>GET /api/genrank/runs</strong><span>→ <code>/runs?language=ko&amp;weeks=4</code> 최신 완료 주차</span></a>
-      <a class="api-card" href="/api/genrank/live" target="_blank" rel="noopener"><strong>GET /api/genrank/live</strong><span>→ <code>/runs</code> + <code>/categories/{{key}}/rankings</code> 실시간 확인</span></a>
-      <a class="api-card" href="/api/genrank/entity/airpods-pro-3" target="_blank" rel="noopener"><strong>GET /api/genrank/entity/{{slug}}</strong><span>→ <code>/entities/{{id}}/overview</code> 제품별 실시간 개요</span></a>
+      <a class="api-card" href="/api/genrank/live" target="_blank" rel="noopener"><strong>GET /api/genrank/live</strong><span>→ <code>/runs</code> + <code>/categories/{key}/rankings</code> 실시간 확인</span></a>
+      <a class="api-card" href="/api/genrank/entity/airpods-pro-3" target="_blank" rel="noopener"><strong>GET /api/genrank/entity/{slug}</strong><span>→ <code>/entities/{id}/overview</code> 제품별 실시간 개요</span></a>
       <a class="api-card" href="/live"><strong>실시간 API 근거 보기</strong><span>응답 상태 · 캐시 · 쿼터 · 스냅샷 폴백을 그대로 표시</span></a>
     </div>
   </section>

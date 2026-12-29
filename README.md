@@ -2,13 +2,13 @@
 
 **AI 6곳이 추천한 제품, 정말 사도 될까.** 검사와 변호인의 **실제 GenRank.com 증거**를 읽고, 당신이 직접 판결봉을 내리는 **법정형 제품 검증 게임**.
 
-- **라이브**: https://ai-bubble-court.helpaboutflux.workers.dev — Cloudflare Worker `ai-bubble-court` · **v1.2.0** · Version ID `56b6a72b-b01c-4c22-97eb-9b58a62c89b4`
+- **라이브**: https://ai-bubble-court.helpaboutflux.workers.dev — Cloudflare Worker `ai-bubble-court` · **v1.2.0** · Version ID `a84d5fe8-84fb-4d4d-b5c4-028d739ad557`
 - **실시간 API 근거 페이지**: https://ai-bubble-court.helpaboutflux.workers.dev/live — `/api/genrank/live` · `/api/genrank/runs` · `/api/genrank/entity/{slug}`
 - **GitHub 저장소**: https://github.com/helpaboutflux-cpu/ai-bubble-court (공개 · MIT 라이선스)
 - **데이터 기준**: GenRank API v2 · 방법론 `7.3` · **`2026-53 주` · `2026-12-27` 에디션** · **출처: GenRank.com · 2026-53 주** · 제품 `981` · 인용 `1,417` · 카테고리 `102` · AI 6곳(글로벌 4 · 네이버 2) — 지난주 `2026-52 주` 스냅샷과 비교 · 관측 `2026-12-28 07:59 KST`
 - **규모**: 개별 재판정 `/trial/{slug}` **981개**(사이트맵 982 URL) · 검색 인덱스 981개 · 오늘의 사건 8건 자동 선정 · 판결 규칙 고정 가중치
 - **런타임 GenRank API v2 연동 (v1.2.0)**: `src/genrank.js`가 `https://www.genrank.com/api/v2`의 `/runs`, `/categories/{key}/rankings`, `/entities/{id}/overview`를 실제 호출(Cache API + 메모리 캐시 10~60분 · 타임아웃 · 에러 시 번들 스냅샷 자동 폴백)
-- **주간 자동 갱신**: `wrangler.toml` Cron Trigger(매일 06:00 KST · 일요일 03:00 KST) + `scheduled()` → `scripts/refresh_data.mjs` + `scripts/github-workflow-weekly-refresh.yml` (Actions 템플릿)
+- **주간 자동 갱신**: `wrangler.toml` Cron Trigger(매일 06:00 KST · 일요일 03:00 KST) + `scheduled()` → `scripts/refresh_data.mjs` + `.github/workflows/weekly-refresh.yml` (예약 워크플로)
 - **비용 0원**: KV 0개 · LLM 호출 0회 · GenRank API v2 쿼터는 Cache API 캐시로 절약(같은 요청 재호출 0) · 모든 수치 결정론적 계산
 
 `/workspace/work/factbadge`(팩트쇼핑 본체)와는 **완전히 분리된 독립 프로토타입**입니다. 본체의 스냅샷은 읽기 전용으로 복사만 했고 한 글자도 수정하지 않았습니다.
@@ -51,7 +51,7 @@
 
 - `wrangler.toml` `[triggers] crons = ["0 21 * * *", "0 18 * * 6"]` → `src/worker.js` `scheduled()` → `runScheduledCheck()`가 `/runs?language=ko&weeks=2`로 최신 완료 주차를 확인하고 Cache API에 점검 상태를 기록(`/api/genrank/live`의 `cron` 필드).
 - `scripts/refresh_data.mjs` — 같은 `/runs` 확인 → 새 완료 주차가 있으면 같은 GenRank API v2 파이프라인의 새 스냅샷(fact-shopping `src/snapshot.json`·`prevweek.json`)으로 교체 → `build_data.mjs` → `test_rules.mjs`·`test_genrank.mjs` → (옵션) deploy. 지금 실행하면 `✓ 이미 최신 주차입니다 (2026-12-27). 갱신 불필요.`로 끝납니다.
-- `scripts/github-workflow-weekly-refresh.yml` — 매주 일요일 03:00 KST(토 18:00 UTC) + `workflow_dispatch` 예약 실행용 GitHub Actions 워크플로 템플릿. 저장소 secret `GENRANK_API_KEY`·`CLOUDFLARE_API_TOKEN`이 없으면 건너뛰고 notice를 남깁니다. (GitHub App 토큰에 `workflows` 권한이 없어 `.github/workflows/weekly-refresh.yml`로 복사해 GitHub 웹에서 추가하거나 `workflows` 권한 토큰으로 커밋하면 바로 켜집니다.)
+- `.github/workflows/weekly-refresh.yml` (사본 템플릿 `scripts/github-workflow-weekly-refresh.yml`) — 매주 일요일 03:00 KST(토 18:00 UTC) + `workflow_dispatch` 예약 실행. 저장소 secret `GENRANK_API_KEY`·`CLOUDFLARE_API_TOKEN`이 없으면 건너뛰고 notice를 남깁니다.
 - 새 스냅샷이 배포되면 오늘의 사건 8건·지난주 대비 수치·관측 시각이 하드코딩 없이 자동 갱신됩니다.
 
 ### 5) 스타일 구조 — `src/styles.css` (canonical)
@@ -279,6 +279,8 @@ src/data.json  (1.55 MB · gzip 약 240 KB) — 981개 제품 · 검색 인덱�
 
 ```
 bubble-court/
+├─ .github/workflows/
+│  └─ weekly-refresh.yml    매주 일 03:00 KST(토 18:00 UTC) + workflow_dispatch — /runs 확인 → 스냅샷 재빌드 → 커밋 → wrangler deploy
 ├─ wrangler.toml            Worker 설정 (assets=./public, KV 없음, vars SITE_BASE·COURT_VERSION·GENRANK_API_BASE·GENRANK_API_TIMEOUT_MS, [triggers] crons 2개)
 ├─ src/
 │  ├─ worker.js             라우팅(+scheduled): / · /live · /trial/{slug} · /api/health · /api/cases · /api/trial/{slug} · /api/search · /api/genrank/{runs,live,entity/{slug}} · /sitemap.xml · /robots.txt
@@ -296,7 +298,7 @@ bubble-court/
 ├─ scripts/
 │  ├─ build_data.mjs        데이터 압축 빌드 (source-*.json → src/data.json)
 │  ├─ sync_styles.mjs       src/styles.css → public/styles.css 동기화 (--check로 검사)
-│  ├─ github-workflow-weekly-refresh.yml  주간 갱신 GitHub Actions 템플릿 (.github/workflows/ 에 복사해 활성화)
+│  ├─ github-workflow-weekly-refresh.yml  주간 갱신 워크플로 사본 (실제: .github/workflows/weekly-refresh.yml)
 │  ├─ refresh_data.mjs      주간 갱신 — GenRank API v2 /runs 확인 → 새 스냅샷 → 재빌드 → 테스트 (--apply/--deploy)
 │  ├─ test_rules.mjs        단위·SSR 검증 85개 (v1.2.0 15개 포함)
 │  ├─ test_genrank.mjs      GenRank API v2 클라이언트·Worker 라우트 검증 36개 (fetch 모의, 네트워크 0)
@@ -331,7 +333,7 @@ bubble-court/
   - v1.1.0의 70개(데이터 메타 · 오늘의 사건 8건 · 981개 전 제품 채점 · 증거/링크 유효성 · SSR 메타/JSON-LD/원문 링크) + v1.2.0 15개(버전 · `eid`/`observedAt` · `src/styles.css`=canonical 동일성 · 로비 원문 링크/관측 시각/api-strip · 981개 재판정 판결 후 4동선 · `/live` SSR · `refresh_data.mjs` · 워크플로 · `genrank.js` 실제 fetch).
 - **GenRank API v2 클라이언트 테스트** `node scripts/test_genrank.mjs` → **36/36 통과** (fetch 모의, 네트워크 0)
   - 실제 호출 URL(`https://www.genrank.com/api/v2/runs?language=ko&weeks=4`, `/categories/products-food-snacks/rankings?language=ko&limit=5`, `/entities/{id}/overview?language=ko`) · `Authorization: Bearer` 헤더(응답에 키 미노출) · 쿼터 헤더 파싱 · 메모리 캐시(2번째 호출 fetch 0) · 키 없음·429(`QUOTA_EXCEEDED`)·타임아웃 → `snapshot_fallback` · 새 완료 주차 감지 · Worker 라우트 200/404 · `scheduled()`.
-- **라이브 스모크** (`2026-12-30`, Worker `56b6a72b-b01c-4c22-97eb-9b58a62c89b4`)
+- **라이브 스모크** (`2026-12-30`, Worker `a84d5fe8-84fb-4d4d-b5c4-028d739ad557`)
   - `/api/health` → `version 1.2.0` · `api.genrankV2.keyConfigured true`
   - `/api/genrank/runs` → `source live` · `latestCompleted 2026-12-27` · `updateAvailable false`
   - `/api/genrank/live` → `source live` · 카테고리 `스낵 및 과자` 상위 5(빈츠 1위 77.9점 · 새우깡 2위 67.5점 …) · 쿼터 헤더 확인
