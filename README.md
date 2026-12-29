@@ -2,7 +2,7 @@
 
 **AI 6곳이 추천한 제품, 정말 사도 될까.** 검사와 변호인의 **실제 GenRank.com 증거**를 읽고, 당신이 직접 판결봉을 내리는 **법정형 제품 검증 게임**.
 
-- **라이브**: https://ai-bubble-court.helpaboutflux.workers.dev — Cloudflare Worker `ai-bubble-court` · **v1.2.0** · Version ID `a84d5fe8-84fb-4d4d-b5c4-028d739ad557`
+- **라이브**: https://ai-bubble-court.helpaboutflux.workers.dev — Cloudflare Worker `ai-bubble-court` · **v1.2.0** · Version ID `f5fe88af-2fbc-4196-a4d9-dc59e60cd9dc`
 - **실시간 API 근거 페이지**: https://ai-bubble-court.helpaboutflux.workers.dev/live — `/api/genrank/live` · `/api/genrank/runs` · `/api/genrank/entity/{slug}`
 - **GitHub 저장소**: https://github.com/helpaboutflux-cpu/ai-bubble-court (공개 · MIT 라이선스)
 - **데이터 기준**: GenRank API v2 · 방법론 `7.3` · **`2026-53 주` · `2026-12-27` 에디션** · **출처: GenRank.com · 2026-53 주** · 제품 `981` · 인용 `1,417` · 카테고리 `102` · AI 6곳(글로벌 4 · 네이버 2) — 지난주 `2026-52 주` 스냅샷과 비교 · 관측 `2026-12-28 07:59 KST`
@@ -59,7 +59,13 @@
 - 법정 디자인 토큰(`--ink #12100D`, `--paper #F4EDDF`, `--red #D5352A`, `--gold #C9A24B` 등)과 컴포넌트 규칙을 **`src/styles.css`** 한 파일에 문서화된 헤더와 함께 정리했습니다. `scripts/sync_styles.mjs`가 `public/styles.css`로 동기화하며, `test_rules.mjs`가 두 파일 동일성을 검사합니다.
 - 이모지 0 · 자체 SVG 아이콘(`src/render.js` P 맵) · Pretendard Variable · 판결문 캔버스 카드(1080×1350) — 흔한 AI 템플릿을 쓰지 않은 직접 작성 테마입니다.
 
-### 6) v1.2.0 검증
+### 6) v1.2.0 화면 캡처 (`shots/`)
+
+- [`shots/v12-lobby-cases.png`](shots/v12-lobby-cases.png) — 로비 오늘의 사건 카드 8장 아래 GenRank 원문 링크 3종(항목·질문·카테고리) + 인용 원문 + `관측 2026-53 주 (2026-12-27) · 확인 2026-12-28 07:59 KST`
+- [`shots/v12-verdict-actions.png`](shots/v12-verdict-actions.png) — 판결 공개 화면의 **판결 후 다음 행동 4가지** + **전체 판결 기록표**(내 판결 vs AI 쏠림 기준 판결 vs 거품 의심 지수 vs 일치)
+- [`shots/v12-live-api.png`](shots/v12-live-api.png) — `/live?slug=빈츠` 실시간 GenRank API v2 응답(LIVE · 완료 2939문항 · 스낵 및 과자 상위 5 · 제품 개요 순위 일치 · 쿼터 헤더)
+
+### 7) v1.2.0 검증
 
 - `node scripts/test_rules.mjs` → **85/85 통과** (v1.1.0의 70개 + v1.2.0 15개: 버전·스타일 동일성·로비 원문 링크/관측 시각/api-strip·981개 재판정 판결 후 4동선·`/live` SSR·갱신 스크립트·워크플로·`src/genrank.js` 실제 fetch)
 - `node scripts/test_genrank.mjs` → **36/36 통과** (네트워크 0 · fetch 모의: 실제 URL/Authorization 헤더/쿼터 파싱/메모리 캐시/429·타임아웃 폴백/새 주차 감지/Worker 라우트·404·`scheduled()`)
@@ -333,7 +339,7 @@ bubble-court/
   - v1.1.0의 70개(데이터 메타 · 오늘의 사건 8건 · 981개 전 제품 채점 · 증거/링크 유효성 · SSR 메타/JSON-LD/원문 링크) + v1.2.0 15개(버전 · `eid`/`observedAt` · `src/styles.css`=canonical 동일성 · 로비 원문 링크/관측 시각/api-strip · 981개 재판정 판결 후 4동선 · `/live` SSR · `refresh_data.mjs` · 워크플로 · `genrank.js` 실제 fetch).
 - **GenRank API v2 클라이언트 테스트** `node scripts/test_genrank.mjs` → **36/36 통과** (fetch 모의, 네트워크 0)
   - 실제 호출 URL(`https://www.genrank.com/api/v2/runs?language=ko&weeks=4`, `/categories/products-food-snacks/rankings?language=ko&limit=5`, `/entities/{id}/overview?language=ko`) · `Authorization: Bearer` 헤더(응답에 키 미노출) · 쿼터 헤더 파싱 · 메모리 캐시(2번째 호출 fetch 0) · 키 없음·429(`QUOTA_EXCEEDED`)·타임아웃 → `snapshot_fallback` · 새 완료 주차 감지 · Worker 라우트 200/404 · `scheduled()`.
-- **라이브 스모크** (`2026-12-30`, Worker `a84d5fe8-84fb-4d4d-b5c4-028d739ad557`)
+- **라이브 스모크** (`2026-12-30`, Worker `f5fe88af-2fbc-4196-a4d9-dc59e60cd9dc`)
   - `/api/health` → `version 1.2.0` · `api.genrankV2.keyConfigured true`
   - `/api/genrank/runs` → `source live` · `latestCompleted 2026-12-27` · `updateAvailable false`
   - `/api/genrank/live` → `source live` · 카테고리 `스낵 및 과자` 상위 5(빈츠 1위 77.9점 · 새우깡 2위 67.5점 …) · 쿼터 헤더 확인

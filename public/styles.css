@@ -1209,7 +1209,8 @@ img { max-width: 100%; }
 .live-title { margin-top: 10px; font-size: clamp(34px, 4.4vw, 58px); font-weight: 900; letter-spacing: -0.045em; line-height: 1.05; }
 .live-title em { font-style: normal; color: var(--gold-2); }
 .live-sub { margin-top: 16px; font-size: 15.5px; line-height: 1.65; color: var(--muted); }
-.live-policy { margin-top: 16px; display: flex; gap: 8px; align-items: flex-start; font-size: 12.5px; line-height: 1.6; color: var(--muted-2); border-left: 3px solid var(--gold); padding: 10px 12px; background: var(--gold-wash); }
+.live-policy { margin-top: 16px; display: block; font-size: 12.5px; line-height: 1.7; color: var(--muted-2); border-left: 3px solid var(--gold); padding: 10px 12px; background: var(--gold-wash); }
+.live-policy .ic { vertical-align: -2px; margin-right: 6px; color: var(--gold-2); }
 .live-snapshot { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 28px; }
 .live-stat { padding: 14px 16px; border: 1px solid var(--line); background: var(--ink-2); display: flex; flex-direction: column; gap: 3px; }
 .live-stat span { font-size: 10.5px; font-weight: 800; letter-spacing: 0.08em; color: var(--muted-2); }
